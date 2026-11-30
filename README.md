@@ -9,6 +9,12 @@ pinned: false
 
 # ♓ Pisces — ArXiv Research Agent
 
+[![CI](https://github.com/Y4SSERk/Pisces-arxiv-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Y4SSERk/Pisces-arxiv-agent/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](#️-license)
+![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![React + Vite](https://img.shields.io/badge/React%20%2B%20Vite-61DAFB?logo=react&logoColor=black)
+[![Deployed on Azure](https://img.shields.io/badge/Deployed%20on-Azure%20(App%20Service%20%2B%20Static%20Web%20Apps)-0078D4?logo=microsoftazure&logoColor=white)](DEPLOY_AZURE.md)
+
 > **Type a research topic → get a full literature review in minutes, for free.**
 
 Pisces is an AI-powered research agent that automates the scientific literature review process. It fetches papers from ArXiv, clusters them by theme using a hybrid TF-IDF + Cosine Similarity approach, detects genuine contradictions using Natural Language Inference (NLI) via LLMs, and synthesizes a structured, cited report streamed live to your browser.
@@ -22,9 +28,17 @@ Pisces is an AI-powered research agent that automates the scientific literature 
 - **📝 Live Streaming Synthesis** — Streams a structured literature review (via Gemini-Flash or OpenRouter fallback) using Server-Sent Events (SSE) with inline citations.
 - **📊 LLM-as-Judge Evaluation** — Automated scoring of every review on 5 dimensions: Coverage, Accuracy, Coherence, Conflict Quality, and Citation Quality.
 
+## 📸 Demo
+
+| Landing | Review |
+|---|---|
+| ![Landing page](docs/screenshots/landing.png) | ![Literature review](docs/screenshots/review.png) |
+
+![Azure deployment](docs/screenshots/azure.png)
+
 ## 🏗️ System Architecture
 
-Pisces consists of a **React/Vite Frontend** and a **FastAPI Backend** orchestrating a 5-node LangGraph pipeline.
+Pisces consists of a **React/Vite Frontend** and a **FastAPI Backend** orchestrating a 6-node LangGraph pipeline: search → clean → embed → cluster → synthesize → grounding.
 
 ```mermaid
 graph LR
@@ -33,10 +47,11 @@ graph LR
     G --> N1["Node 1: Search<br/>ArXiv API"]
     N1 --> N2["Node 2: Clean<br/>LaTeX Regex"]
     N2 --> N3["Node 3: Embed<br/>Gemini + Qdrant (Local)"]
-    N3 --> N4["Node 4: Cluster<br/>TF-IDF + NLI Grounding"]
+    N3 --> N4["Node 4: Cluster<br/>TF-IDF + Cosine"]
     N4 --> N5["Node 5: Synthesize<br/>Gemini/OpenRouter Streaming"]
-    N5 --> END["END"]
-    N1 -->|Cache Hit (SQLite)| END
+    N5 --> N6["Node 6: Grounding<br/>NLI Conflict Check"]
+    N6 --> END["END"]
+    N1 -->|"Cache Hit (SQLite)"| END
 ```
 
 ### 🛠️ Tech Stack & Infrastructure
@@ -56,7 +71,7 @@ cd Pisces-arxiv-agent
 
 # Install Backend dependencies
 cd backend
-uv sync            # or: pip install -e .
+uv sync
 
 # Install Frontend dependencies
 cd ../frontend
