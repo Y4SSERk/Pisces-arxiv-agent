@@ -14,6 +14,7 @@ import logging
 import httpx
 
 from agent.state import PipelineState
+from config.settings import get_settings
 from services.arxiv_client import search_arxiv
 from services.cache_service import check_cache
 from services.llm_service import llm_complete
@@ -198,7 +199,7 @@ async def arxiv_search(state: PipelineState) -> PipelineState:
         arxiv_query = fallback_query
         logger.info("Using Fallback Query: %r", arxiv_query)
         
-        await asyncio.sleep(3)
+        await asyncio.sleep(get_settings().arxiv_request_delay_sec)
         total = await _probe_result_count(arxiv_query)
         
         if total in (0, -2):
@@ -211,7 +212,7 @@ async def arxiv_search(state: PipelineState) -> PipelineState:
     state["arxiv_query"] = arxiv_query  # type: ignore
     
     # 6. Full Fetch with exception handling for 400/500
-    await asyncio.sleep(3)
+    await asyncio.sleep(get_settings().arxiv_request_delay_sec)
     try:
         raw_papers = await search_arxiv(arxiv_query, max_results=max_results)
     except httpx.HTTPStatusError as exc:
@@ -221,7 +222,7 @@ async def arxiv_search(state: PipelineState) -> PipelineState:
             logger.warning("Falling back to raw query due to HTTP %d", status)
             arxiv_query = fallback_query
             state["arxiv_query"] = arxiv_query  # type: ignore
-            await asyncio.sleep(3)
+            await asyncio.sleep(get_settings().arxiv_request_delay_sec)
             try:
                 raw_papers = await search_arxiv(arxiv_query, max_results=max_results)
             except Exception as e2:

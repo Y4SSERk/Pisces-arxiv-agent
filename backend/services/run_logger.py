@@ -2,8 +2,10 @@ import logging
 import os
 from pathlib import Path
 
+from utils.path_utils import get_data_dir
+
 # Directory to store run logs
-LOG_DIR = Path(__file__).resolve().parent.parent / "logs"
+LOG_DIR = get_data_dir() / "logs"
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 def get_run_logger(run_id: str) -> logging.Logger:

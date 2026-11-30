@@ -19,10 +19,12 @@ import time
 from pathlib import Path
 from typing import Optional
 
+from utils.path_utils import get_data_dir
+
 logger = logging.getLogger(__name__)
 
-# Place the SQLite file inside the project cache/ directory
-_DB_DIR = Path(__file__).resolve().parents[1] / "cache"
+# Place the SQLite file inside <DATA_DIR>/cache
+_DB_DIR = get_data_dir() / "cache"
 _DB_PATH = _DB_DIR / "cache.db"
 _DEFAULT_TTL_SECONDS = 12 * 3600  # 12 hours
 

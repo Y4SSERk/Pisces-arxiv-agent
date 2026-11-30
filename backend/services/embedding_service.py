@@ -8,6 +8,7 @@ from google.genai.errors import APIError
 from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from config.settings import get_settings
+from services.llm_service import _gemini_client
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ class EmbeddingError(Exception):
     retry=retry_if_exception_type(APIError),
     reraise=True,
 )
-async def _embed_batch(client: genai.Client, texts: list[str], model: str = "models/text-embedding-004") -> list[list[float]]:
+async def _embed_batch(client: genai.Client, texts: list[str], model: str) -> list[list[float]]:
     response = await client.aio.models.embed_content(
         model=model,
         contents=texts,
@@ -31,13 +32,13 @@ async def _embed_batch(client: genai.Client, texts: list[str], model: str = "mod
 
 async def embed_texts(texts: list[str]) -> np.ndarray | None:
     settings = get_settings()
-    client = genai.Client(api_key=settings.gemini_api_key)
+    client = _gemini_client(settings.gemini_api_key)
     backup_client = None
     if settings.gemini_backup_api_key:
-        backup_client = genai.Client(api_key=settings.gemini_backup_api_key)
+        backup_client = _gemini_client(settings.gemini_backup_api_key)
         
     all_embeddings = []
-    current_model = "models/text-embedding-004"
+    current_model = settings.gemini_embedding_model
 
     for i in range(0, len(texts), BATCH_SIZE):
         batch = texts[i : i + BATCH_SIZE]

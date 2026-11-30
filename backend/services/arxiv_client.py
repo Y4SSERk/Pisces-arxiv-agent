@@ -13,6 +13,7 @@ import httpx
 import xmltodict
 from tenacity import retry, wait_exponential, stop_after_attempt, retry_if_exception_type
 
+from config.settings import get_settings
 from models.paper import RawPaper
 
 logger = logging.getLogger(__name__)
@@ -176,7 +177,7 @@ async def search_arxiv(
 
             # Respect ArXiv rate policy
             if start < max_results:
-                await asyncio.sleep(5)
+                await asyncio.sleep(get_settings().arxiv_request_delay_sec)
 
     logger.info("Fetched %d papers from ArXiv for query: %s", len(papers), query)
     return papers

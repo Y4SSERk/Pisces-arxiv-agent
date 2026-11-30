@@ -10,6 +10,7 @@ Changes from original:
   so synthesis can derive theme names from actual paper content
 """
 
+import asyncio
 import json
 import logging
 from collections import Counter
@@ -361,76 +362,87 @@ async def _detect_conflicts_evidence(
 
     conflicts: list[ConflictPair] = []
 
-    for batch_start in range(0, len(pairs), batch_size):
-        batch = pairs[batch_start : batch_start + batch_size]
-        pairs_for_prompt = []
-        for i, item in enumerate(batch):
-            ev_a: EvidenceRecord = item[0]
-            ev_b: EvidenceRecord = item[1]
-            pairs_for_prompt.append({
-                "pair_index": i,
-                "paper_a": {
-                    "findings": ev_a.main_findings,
-                    "assumptions": ev_a.assumptions,
-                    "evaluation": ev_a.evaluation_strategy,
-                },
-                "paper_b": {
-                    "findings": ev_b.main_findings,
-                    "assumptions": ev_b.assumptions,
-                    "evaluation": ev_b.evaluation_strategy,
-                },
-            })
+    sem = asyncio.Semaphore(get_settings().llm_concurrency)
 
-        prompt = _CONFLICT_DETECTION_TEMPLATE.replace(
-            "{pairs_json}", json.dumps(pairs_for_prompt, ensure_ascii=False, indent=2)
-        )
+    async def _run_batch(batch_start: int) -> list[ConflictPair]:
+        found: list[ConflictPair] = []
+        async with sem:
+            batch = pairs[batch_start : batch_start + batch_size]
+            pairs_for_prompt = []
+            for i, item in enumerate(batch):
+                ev_a: EvidenceRecord = item[0]
+                ev_b: EvidenceRecord = item[1]
+                pairs_for_prompt.append({
+                    "pair_index": i,
+                    "paper_a": {
+                        "findings": ev_a.main_findings,
+                        "assumptions": ev_a.assumptions,
+                        "evaluation": ev_a.evaluation_strategy,
+                    },
+                    "paper_b": {
+                        "findings": ev_b.main_findings,
+                        "assumptions": ev_b.assumptions,
+                        "evaluation": ev_b.evaluation_strategy,
+                    },
+                })
 
-        try:
-            raw = await llm_complete(
-                prompt,
-                system_prompt=_CONFLICT_DETECTION_SYSTEM,
-                node="cluster_conflict_detection",
-                temperature=0.1,
-                max_tokens=1500,
+            prompt = _CONFLICT_DETECTION_TEMPLATE.replace(
+                "{pairs_json}", json.dumps(pairs_for_prompt, ensure_ascii=False, indent=2)
             )
 
-            raw = raw.strip()
-            if raw.startswith("```"):
-                raw = raw.split("\n", 1)[-1]
-            if raw.endswith("```"):
-                raw = raw.rsplit("```", 1)[0]
-            if raw.startswith("json"):
-                raw = raw[4:].strip()
-            raw = raw.strip()
+            try:
+                raw = await llm_complete(
+                    prompt,
+                    system_prompt=_CONFLICT_DETECTION_SYSTEM,
+                    node="cluster_conflict_detection",
+                    temperature=0.1,
+                    max_tokens=1500,
+                )
 
-            results = json.loads(raw)
+                raw = raw.strip()
+                if raw.startswith("```"):
+                    raw = raw.split("\n", 1)[-1]
+                if raw.endswith("```"):
+                    raw = raw.rsplit("```", 1)[0]
+                if raw.startswith("json"):
+                    raw = raw[4:].strip()
+                raw = raw.strip()
 
-            for entry in results:
-                idx = entry.get("pair_index", -1)
-                score = float(entry.get("contradiction_score", 0.0))
-                summary = entry.get("summary", "")
+                results = json.loads(raw)
 
-                if score >= threshold and 0 <= idx < len(batch):
-                    item = batch[idx]
-                    conflicts.append(ConflictPair(
-                        paper_a_id=item[2],
-                        paper_b_id=item[3],
-                        paper_a_title=paper_titles.get(item[2], "Unknown"),
-                        paper_b_title=paper_titles.get(item[3], "Unknown"),
-                        claim_a=item[0].main_findings,
-                        claim_b=item[1].main_findings,
-                        nli_score=score,
-                        conflict_summary=summary,
-                    ))
+                for entry in results:
+                    idx = entry.get("pair_index", -1)
+                    score = float(entry.get("contradiction_score", 0.0))
+                    summary = entry.get("summary", "")
 
-        except Exception as exc:
-            logger.warning(
-                "LLM conflict detection failed for batch %d-%d: %s",
-                batch_start,
-                batch_start + len(batch),
-                exc,
-            )
-            continue
+                    if score >= threshold and 0 <= idx < len(batch):
+                        item = batch[idx]
+                        found.append(ConflictPair(
+                            paper_a_id=item[2],
+                            paper_b_id=item[3],
+                            paper_a_title=paper_titles.get(item[2], "Unknown"),
+                            paper_b_title=paper_titles.get(item[3], "Unknown"),
+                            claim_a=item[0].main_findings,
+                            claim_b=item[1].main_findings,
+                            nli_score=score,
+                            conflict_summary=summary,
+                        ))
+
+            except Exception as exc:
+                logger.warning(
+                    "LLM conflict detection failed for batch %d-%d: %s",
+                    batch_start,
+                    batch_start + len(batch),
+                    exc,
+                )
+                return found
+        return found
+
+    results_per_batch = await asyncio.gather(
+        *(_run_batch(b) for b in range(0, len(pairs), batch_size))
+    )
+    for found in results_per_batch:
+        conflicts.extend(found)
 
     logger.info(
         "LLM conflict detection: %d/%d pairs above threshold %.2f",

@@ -3,7 +3,11 @@ from typing import AsyncGenerator
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import declarative_base
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite+aiosqlite:///./test.db")
+from utils.path_utils import get_data_dir
+
+DATABASE_URL = os.environ.get(
+    "DATABASE_URL", f"sqlite+aiosqlite:///{(get_data_dir() / 'pisces.db').as_posix()}"
+)
 
 engine = create_async_engine(DATABASE_URL, echo=False)
 async_session_maker = async_sessionmaker(engine, expire_on_commit=False)

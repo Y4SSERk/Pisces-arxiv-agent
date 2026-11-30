@@ -19,6 +19,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from config.settings import get_settings
+
 from database import engine, Base
 from routers import chat, history
 from services.qdrant_service import QdrantService
@@ -43,7 +45,7 @@ app = FastAPI(title="Pisces ArXiv Agent API", lifespan=lifespan)
 # CORS config for React frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost", "http://127.0.0.1:5173"],
+    allow_origins=get_settings().cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

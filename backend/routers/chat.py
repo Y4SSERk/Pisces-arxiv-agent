@@ -1,4 +1,6 @@
 import asyncio
+
+from config.settings import get_settings
 import json
 import logging
 from fastapi import APIRouter, Depends, Request
@@ -61,7 +63,7 @@ async def start_chat(
 
     initial_state = {
         "query": query,
-        "max_results": 10,
+        "max_results": get_settings().max_results,
         "run_id": str(run.id),
         "stream_queue": queue,
         "errors": []

@@ -176,81 +176,75 @@
 }
 
 .prose-research {
-  color: #d2d2d7;
-  font-size: 1.05rem;
-  line-height: 1.9;
-  letter-spacing: 0.015em;
+  color: #c7c7cc;
+  font-size: 0.975rem;
+  line-height: 1.75;
+}
+
+.prose-research > * + * {
+  margin-top: 1rem;
 }
 
 .prose-research h2 {
-  @apply text-xl font-semibold text-foreground mt-12 mb-6 first:mt-0;
-  letter-spacing: -0.02em;
+  @apply text-lg font-semibold text-foreground;
+  margin-top: 2rem;
+  letter-spacing: -0.01em;
   line-height: 1.4;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.prose-research h2:first-child,
+.prose-research h3:first-child {
+  margin-top: 0;
 }
 
 .prose-research h3 {
-  @apply text-lg font-semibold text-foreground mt-10 mb-4;
-  letter-spacing: -0.015em;
+  @apply text-base font-semibold text-foreground;
+  margin-top: 1.75rem;
   line-height: 1.45;
-}
-
-.prose-research p {
-  @apply text-[#d2d2d7] mb-7;
-  line-height: 1.9;
 }
 
 .prose-research ul,
 .prose-research ol {
-  @apply mb-7 pl-0 space-y-4 text-[#d2d2d7];
-  line-height: 1.85;
-}
-
-.prose-research ul {
   list-style: none;
+  padding: 0;
 }
 
-.prose-research ul > li {
-  @apply relative pl-6 mb-5;
+.prose-research li {
+  @apply relative;
+  padding-left: 1.25rem;
+}
+
+.prose-research li + li {
+  margin-top: 0.5rem;
 }
 
 .prose-research ul > li::before {
   content: '';
   position: absolute;
-  left: 0;
-  top: 0.72em;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: #0071e3;
-  opacity: 0.7;
+  left: 0.25rem;
+  top: 0.7em;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.35);
 }
 
 .prose-research ol {
   counter-reset: research-ol;
-  list-style: none;
 }
 
 .prose-research ol > li {
-  @apply relative pl-8 mb-5;
   counter-increment: research-ol;
+  padding-left: 1.75rem;
 }
 
 .prose-research ol > li::before {
-  content: counter(research-ol);
+  content: counter(research-ol) '.';
   position: absolute;
   left: 0;
-  top: 0.1em;
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  color: #0071e3;
-  width: 1.25rem;
-  text-align: right;
-}
-
-.prose-research li {
-  line-height: 1.85;
+  color: rgba(255, 255, 255, 0.45);
 }
 
 .prose-research strong {
@@ -262,7 +256,8 @@
 }
 
 .prose-research hr {
-  @apply my-8 border-0;
+  @apply border-0;
+  margin: 2rem 0;
   height: 1px;
   background: rgba(255, 255, 255, 0.08);
 }
@@ -272,29 +267,36 @@
 }
 
 .research-citation {
-  @apply inline-flex items-center rounded-md px-1.5 py-0.5 text-[13px] font-medium text-primary;
+  @apply inline-flex items-center rounded px-1.5 text-[12px] font-medium text-primary no-underline;
   background: rgba(0, 113, 227, 0.12);
-  vertical-align: baseline;
+  line-height: 1.5;
+  margin: 0 0.1rem;
+  vertical-align: 0.05em;
+}
+
+a.research-citation:hover {
+  background: rgba(0, 113, 227, 0.22);
 }
 
 .research-field {
-  @apply mb-7 rounded-xl px-6 py-5;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  padding-left: 0.875rem;
+  border-left: 2px solid rgba(255, 255, 255, 0.1);
 }
 
 .research-field-label {
-  @apply text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-1.5;
-  letter-spacing: 0.04em;
+  @apply text-[11px] font-semibold uppercase text-muted-foreground;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.25rem;
 }
 
 .research-field-label.inline {
   @apply mb-0 inline normal-case tracking-normal font-semibold text-foreground;
+  font-size: inherit;
+  letter-spacing: normal;
 }
 
 .research-field-value {
-  @apply text-[#d2d2d7] leading-loose;
-  font-size: 1rem;
+  @apply text-[#c7c7cc];
 }
 
 .research-field-value.inline {

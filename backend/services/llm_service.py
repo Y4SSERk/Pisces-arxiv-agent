@@ -1,8 +1,8 @@
-from json import encoder
 import asyncio
 import json
 import logging
 import time
+from functools import lru_cache
 from typing import AsyncGenerator
 
 from google import genai
@@ -20,6 +20,17 @@ logger = logging.getLogger(__name__)
 PROVIDER_OPENROUTER = "openrouter"
 PROVIDER_GEMINI_FLASH = "gemini-flash"
 PROVIDER_GEMINI_BACKUP = "gemini-backup"
+
+@lru_cache(maxsize=4)
+def _gemini_client(api_key: str) -> genai.Client:
+    """Reuse one Gemini client per key (avoids reconnecting on every call)."""
+    return genai.Client(api_key=api_key)
+
+
+@lru_cache(maxsize=2)
+def _openrouter_client(api_key: str) -> openai.AsyncOpenAI:
+    return openai.AsyncOpenAI(base_url="https://openrouter.ai/api/v1", api_key=api_key)
+
 
 # Circuit Breaker state
 class CircuitBreaker:
@@ -70,12 +81,9 @@ async def _openrouter_call(prompt: str, system_prompt: str, stream: bool, max_to
     if not settings.openrouter_api_key:
         raise ValueError("OpenRouter API key not configured")
         
-    client = openai.AsyncOpenAI(
-        base_url="https://openrouter.ai/api/v1",
-        api_key=settings.openrouter_api_key,
-    )
+    client = _openrouter_client(settings.openrouter_api_key)
     
-    model = "meta-llama/llama-3.3-70b-instruct"
+    model = settings.openrouter_model
     
     response = await client.chat.completions.create(
         model=model,
@@ -113,8 +121,8 @@ async def _gemini_call(prompt: str, system_prompt: str, stream: bool, max_tokens
     if not api_key:
         raise ValueError("Gemini API key not configured")
         
-    client = genai.Client(api_key=api_key)
-    model = "gemini-2.0-flash-lite"
+    client = _gemini_client(api_key)
+    model = settings.gemini_model
     
     config = types.GenerateContentConfig(
         system_instruction=system_prompt,
@@ -184,10 +192,8 @@ async def llm_complete(
             if provider == PROVIDER_OPENROUTER:
                 res = await _openrouter_call(prompt, system_prompt, stream, max_tokens, temperature)
             elif provider == PROVIDER_GEMINI_FLASH:
-                await asyncio.sleep(1.0) # 1 second cooldown
                 res = await _gemini_call(prompt, system_prompt, stream, max_tokens, temperature, backup=False)
             elif provider == PROVIDER_GEMINI_BACKUP:
-                await asyncio.sleep(1.0) # 1 second cooldown
                 res = await _gemini_call(prompt, system_prompt, stream, max_tokens, temperature, backup=True)
                 
             _cb.record_success(provider)

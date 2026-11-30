@@ -131,9 +131,9 @@ export function Workspace({
             size="icon"
             disabled={isLoading || !query.trim()}
             aria-label="Start research"
-            className="h-11 w-11 shrink-0 bg-primary text-primary-foreground shadow-sm transition-transform hover:bg-[#0077ED] hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40 disabled:hover:scale-100"
+            className="h-11 w-11 shrink-0 p-0 bg-primary text-primary-foreground shadow-sm transition-transform hover:bg-[#0077ED] hover:scale-[1.02] active:scale-[0.98] disabled:opacity-40 disabled:hover:scale-100"
           >
-            <ArrowRight className="h-5 w-5 stroke-[2.5] text-primary-foreground" aria-hidden />
+            <ArrowRight className="!h-5 !w-5 shrink-0 stroke-[2.5] text-primary-foreground" aria-hidden />
           </Button>
         </form>
       </div>

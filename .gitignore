@@ -14,8 +14,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+/lib/
+/lib64/
 parts/
 sdist/
 var/
@@ -213,3 +213,6 @@ __marimo__/
 # Qdrant local database storage
 /backend/local_qdrant/
 
+.claude/
+/backend/cache/
+/backend/logs/

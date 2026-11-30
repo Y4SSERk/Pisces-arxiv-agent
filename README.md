@@ -98,6 +98,10 @@ cd frontend
 npm run dev
 ```
 
+## ☁️ Deploying to Azure
+
+See [DEPLOY_AZURE.md](DEPLOY_AZURE.md): frontend on Azure Static Web Apps, backend on Azure App Service, with CI on GitHub Actions.
+
 ## 📁 Project Structure
 
 ```text

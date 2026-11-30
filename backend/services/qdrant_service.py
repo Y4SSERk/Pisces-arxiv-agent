@@ -20,6 +20,7 @@ from qdrant_client.http.models import (
 )
 
 from config.settings import get_settings
+from utils.path_utils import get_data_dir
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,7 @@ class QdrantConnectionManager:
                 retries = 3
                 for attempt in range(retries):
                     try:
-                        cls._instance = QdrantClient(path="local_qdrant")
+                        cls._instance = QdrantClient(path=str(get_data_dir() / "local_qdrant"))
                         logger.info("Qdrant mode: persistent local file (local_qdrant)")
                         break
                     except Exception as e:

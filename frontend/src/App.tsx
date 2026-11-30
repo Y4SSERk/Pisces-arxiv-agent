@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { LandingPage } from '@/components/landing-page';
 import { Workspace } from '@/components/workspace';
+import { API_URL } from '@/services/api';
 
 export default function App() {
   const [hasStarted, setHasStarted] = useState(false);
@@ -28,7 +29,7 @@ export default function App() {
     setIsLoading(true);
 
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/chat', {
+      const res = await fetch(`${API_URL}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

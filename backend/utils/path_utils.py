@@ -10,6 +10,20 @@ def get_project_root() -> Path:
     return Path(__file__).resolve().parents[1]
 
 
+def get_data_dir() -> Path:
+    """Directory for runtime data (SQLite DB, cache, Qdrant, logs).
+
+    Uses ``DATA_DIR`` when set (e.g. ``/home/data`` on Azure App Service,
+    which persists across restarts and redeploys); defaults to ``backend/``.
+    """
+    from config.settings import get_settings
+
+    data_dir = get_settings().data_dir
+    path = Path(data_dir) if data_dir else get_project_root()
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
 def read_prompt(filename: str) -> str:
     """Read the content of a prompt file from the prompts directory.
 

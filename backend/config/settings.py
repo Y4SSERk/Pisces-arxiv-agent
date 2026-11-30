@@ -23,10 +23,24 @@ class Settings(BaseSettings):
     qdrant_collection_name: str = "pisces_papers"
 
     # --- Pipeline Config ---
-    max_results: int = 25
+    max_results: int = 8
+    llm_concurrency: int = 4                 # parallel LLM calls (free-tier safe)
+    grounding_entailment_threshold: float = 0.4
     conflict_nli_threshold: float = 0.75
     relevance_threshold: float = 0.60
     cache_ttl_hours: int = 24
+
+    # --- Models ---
+    gemini_model: str = "gemini-2.0-flash-lite"
+    gemini_embedding_model: str = "models/text-embedding-004"
+    openrouter_model: str = "meta-llama/llama-3.3-70b-instruct"
+
+    # --- ArXiv ---
+    arxiv_request_delay_sec: float = 3.0     # ArXiv API policy: >= 3s between calls
+
+    # --- Server ---
+    data_dir: Optional[str] = None           # where DB, cache, vectors, logs live (Azure: /home/data)
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # --- Evaluation ---
     eval_enabled: bool = True

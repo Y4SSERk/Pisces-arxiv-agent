@@ -13,13 +13,14 @@ Fixes applied in this version:
 - sections[5].kind is always "grounding".
 """
 
+import asyncio
 import logging
 import re
 from typing import Optional
 
 from agent.state import PipelineState
 from services.cache_service import store_in_cache
-from services.nli_service import is_entailment
+from services.nli_service import get_nli_scores, is_entailment
 from config.settings import get_settings
 
 logger = logging.getLogger(__name__)
@@ -173,6 +174,7 @@ async def check_grounding(state: PipelineState) -> PipelineState:
     # ── PASS 3: NLI claim-level grounding ─────────────────────────────────────
     cited_claims = _extract_cited_claims(unverified)
 
+    nli_jobs: list[tuple[str, str, str]] = []
     for item in cited_claims:
         claim = item.get("claim")
         raw_cite = item.get("raw_cite")
@@ -200,14 +202,22 @@ async def check_grounding(state: PipelineState) -> PipelineState:
         if not premise:
             continue
 
-        from services.nli_service import get_nli_scores
-        nli_scores = await get_nli_scores(premise, claim)
+        nli_jobs.append((pid, claim, premise))
 
+    sem = asyncio.Semaphore(get_settings().llm_concurrency)
+
+    async def _score(premise: str, claim: str) -> dict:
+        async with sem:
+            return await get_nli_scores(premise, claim)
+
+    all_scores = await asyncio.gather(*(_score(pr, cl) for _, cl, pr in nli_jobs))
+
+    for (pid, claim, _), nli_scores in zip(nli_jobs, all_scores):
         if nli_scores.get("unknown", 0.0) > 0.0:
             hallucinations.append(
                 f"⚠️ Claim could not be NLI-verified: '{claim[:120]}'"
             )
-        elif nli_scores.get("entailment", 0.0) < 0.4:
+        elif nli_scores.get("entailment", 0.0) < get_settings().grounding_entailment_threshold:
             hallucinations.append(
                 f"⚠️ Claim may not be supported by [{pid}]: '{claim[:120]}'"
             )
