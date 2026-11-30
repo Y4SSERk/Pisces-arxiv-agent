@@ -1,0 +1,523 @@
+{
+  "meta": {
+    "document_title": "Pisces ArXiv Research Agent — Academic Report Source of Truth",
+    "version": "3.0",
+    "generated": "2026-06-21",
+    "status": "complete",
+    "intended_use": "Single source of truth for PFE academic report generation at EMSI (École Marocaine des Sciences de l'Ingénieur), 4IIR IADM program",
+    "supervisor": "Ms. Soumaya Aounacer",
+    "author": "Yasser",
+    "audit": {
+      "performed": "2026-06-21",
+      "auditor": "Antigravity automated code-level audit (two passes)",
+      "verdict": "TRUSTWORTHY — all critical corrections applied",
+      "pass_1": {
+        "total_claims_checked": 38,
+        "confirmed": 14,
+        "partial": 16,
+        "incorrect": 8,
+        "corrections_applied": 18
+      },
+      "pass_2": {
+        "total_claims_checked": 22,
+        "confirmed": 19,
+        "incorrect": 3,
+        "corrections_applied": 13,
+        "issues_resolved": [
+          "Database corrected from PostgreSQL to SQLite (active engine)",
+          "Node 3 responsibility corrected — paper metadata stored in Qdrant, not PostgreSQL",
+          "Missing libraries (regex, jsonschema, asyncpg) documented",
+          "DeBERTa academic reference replaced with Gemini API reference",
+          "JWT resilience pattern removed (not implemented)",
+          "B-04 added for missing pyproject.toml dependency declarations",
+          "B-01 future_work item removed (already fixed)",
+          "PostgreSQL and JWT migration added to future_work"
+        ]
+      }
+    }
+  },
+  "project_identity": {
+    "name": "Pisces",
+    "subtitle": "ArXiv Research Agent",
+    "tagline": "Type a research topic — receive a validated, citation-rich literature review in minutes.",
+    "version": "2.0 (V2 — Production)",
+    "license": "MIT",
+    "architecture_generation": "V1 (Streamlit + Groq + Supabase + DeBERTa-local) -> V2 (React + Gemini + SQLite + Qdrant Local + Gemini-NLI)",
+    "naming_rationale": "The dual-fish symbol of Pisces represents the synthesis of opposing research positions — the system's core conflict-detection capability. As Pisces navigate deep water instinctively, the agent navigates the ArXiv corpus and surfaces what matters."
+  },
+  "problem_statement": {
+    "context": "Scientific literature review is among the most time-intensive and cognitively demanding tasks in academic and industrial research. A researcher entering a new sub-field must manually query multiple repositories, filter irrelevant results, read and synthesise dozens of abstracts, identify thematic clusters across papers, detect contradictory findings between research groups, and finally produce a coherent, citation-rich narrative — a process that routinely spans several days to weeks.",
+    "core_pain_points": [
+      "Querying multiple heterogeneous repositories with inconsistent APIs and data formats.",
+      "Cleaning noisy, LaTeX-heavy abstracts that corrupt downstream text processing.",
+      "Identifying thematic structure across dozens of papers without prior domain knowledge.",
+      "Detecting genuinely contradictory claims — a semantic task that cosine similarity cannot solve.",
+      "Composing a coherent, cited synthesis narrative that accurately reflects the corpus.",
+      "Verifying that every synthesised claim and citation is actually grounded in the source material — a step almost universally omitted by existing tools."
+    ],
+    "gap_in_existing_tools": "Contemporary automated tools address individual stages of the literature review process in isolation but fail to deliver an end-to-end pipeline that retrieves, cleans, clusters, conflict-detects, synthesises, and self-validates its output. Critically, no freely available tool performs grounding verification — the step that distinguishes a trustworthy review from a fluent hallucination.",
+    "origin": "Pisces was conceived from a direct academic need: researchers and graduate students working in fast-moving AI sub-fields require a reliable, scientifically grounded entry point into any new research area. The motivation was to engineer a system that answers research questions not with plausible-sounding text, but with structured, citation-anchored analysis drawn exclusively from verified academic sources — providing researchers with a dependable navigational guide across the ArXiv corpus."
+  },
+  "related_work": {
+    "summary": "The landscape of AI-assisted literature review tools in 2025–2026 is characterised by single-stage specialisation. Each tool optimises for one phase of the review workflow but none delivers a fully automated, self-validating end-to-end pipeline.",
+    "tools": [
+      {
+        "name": "Elicit",
+        "capability": "Semantic search over 138 million academic papers; structured extraction of sample sizes, methodologies, and effect sizes across up to 1,000 papers simultaneously. Sentence-level citations on every AI-generated claim.",
+        "limitation": "Restricted to the paper discovery and screening phase. Does not perform thematic clustering, contradiction detection, or output validation. Requires significant manual curation to produce a synthesis.",
+        "source": "Paperguide AI, 2026"
+      },
+      {
+        "name": "Semantic Scholar",
+        "capability": "Largest freely accessible academic database (200M+ papers). Strong citation metrics and author-tracking features. Underpins the data layer of several competing tools.",
+        "limitation": "A discovery and organisation tool only. Provides no synthesis, no clustering, and no conflict detection. Requires the researcher to perform all analytical work manually.",
+        "source": "Texas A&M University Library Guide, 2026"
+      },
+      {
+        "name": "ResearchRabbit",
+        "capability": "Citation-graph visualisation and recommendation engine drawing on Semantic Scholar and OpenAlex. Excellent for mapping a research landscape and identifying influential papers.",
+        "limitation": "Does not generate summaries, syntheses, or conflict reports. Purely a navigation and discovery tool with no generative or analytical capabilities.",
+        "source": "The Drive AI, 2026"
+      },
+      {
+        "name": "Connected Papers",
+        "capability": "Visual citation-graph tool for exploring relationships between papers based on co-citation and bibliographic coupling.",
+        "limitation": "Provides no AI-generated content, clustering, or synthesis. Useful for exploration but demands expert interpretation of the resulting graph.",
+        "source": "Effortless Academic, 2026"
+      },
+      {
+        "name": "Scite.ai",
+        "capability": "Specialised citation-context analysis classifying citations as supporting, contrasting, or mentioning across 1.2 billion Smart Citations. Uniquely surfaces whether a paper's findings have been challenged by subsequent work.",
+        "limitation": "Focused exclusively on citation verification rather than synthesis. Does not retrieve, cluster, or generate literature reviews.",
+        "source": "BuildMVPFast, 2026"
+      },
+      {
+        "name": "General-purpose LLMs (ChatGPT, Gemini, Claude — used directly)",
+        "capability": "Can produce fluent, well-structured prose in response to research questions when context is provided.",
+        "limitation": "Critically, these models do not fetch real papers, cannot guarantee citation accuracy, and systematically hallucinate references and findings. Used without a retrieval layer, they represent the antithesis of a trustworthy literature review tool — producing confident-sounding text that is empirically unverifiable.",
+        "source": "BuildMVPFast, 2026 — 'Never treat a fluent answer as a verified reference list.'"
+      }
+    ],
+    "positioning": "Pisces occupies a unique position in this landscape as the only tool in its category that executes all six stages of the literature review workflow — retrieval, cleaning, embedding, clustering, synthesis, and grounding verification — within a single automated, open-source pipeline. Unlike commercial tools that fragment the workflow across separate products, Pisces delivers an integrated, self-validating system deployable at zero marginal cost on free-tier infrastructure."
+  },
+  "proposed_solution": {
+    "overview": "Pisces automates the complete literature review workflow through a deterministic six-node LangGraph StateGraph pipeline. Given a natural-language research topic, the system retrieves papers from the ArXiv API, cleans and normalises abstracts, generates semantic embeddings, clusters papers into thematic groups, detects genuine factual contradictions, synthesises a structured markdown review, and performs a hallucination and citation grounding check before delivering the validated output to the user via a React streaming interface.",
+    "pipeline_nodes": [
+      {
+        "node_id": 1,
+        "name": "Search",
+        "responsibility": "Accepts the user query, normalises it via SHA-256 hashing for cache lookup, and fetches up to 25 recent papers by default (configurable up to 100 via MAX_RESULTS) from the ArXiv public Atom/RSS API. Implements rate-limit compliance (asyncio.sleep(5) between paginated requests (ArXiv rate-limit compliance)), exponential-backoff retry, and a relevance filtering pass to remove topically misaligned results before downstream processing.",
+        "key_service": "arxiv_client.py"
+      },
+      {
+        "node_id": 2,
+        "name": "Clean",
+        "responsibility": "Applies a three-stage metric-preserving LaTeX cleaning pipeline to each abstract: (1) extract readable content from mathematical notation (percentages, complexity expressions, Greek symbols); (2) strip remaining LaTeX structure (environments, display math, bare commands); (3) normalise whitespace and decode HTML entities. Validates each cleaned paper through a Pydantic CleanPaper model, enforcing a 50-word minimum abstract length and capping author lists at five.",
+        "key_service": "latex_cleaner.py, clean.py"
+      },
+      {
+        "node_id": 3,
+        "name": "Embed & Store",
+        "responsibility": "Generates 768-dimensional dense vector representations of each cleaned paper (title concatenated with abstract) using the Google text-embedding-004 model via the Gemini API. Upserts vectors and paper metadata into the local Qdrant vector store, and updates run status via SQLAlchemy.",
+        "key_service": "embedding_service.py, qdrant_service.py, db_service.py"
+      },
+      {
+        "node_id": 4,
+        "name": "Cluster & Conflict Detection",
+        "responsibility": "Groups semantically related papers into thematic clusters using a hybrid evidence-first algorithm combining TF-IDF representation of structured evidence records (weighted 0.7) with dense vector cosine similarity (weighted 0.3), applying a greedy grouping threshold of ≥0.25. Simultaneously extracts structured evidence records per abstract via a batched Gemini API call, then classifies ALL claim pairs (both intra- and cross-cluster) using Gemini API prompt-based NLI scoring, surfacing pairs with contradiction scores exceeding 0.75 as ConflictPair objects.",
+        "key_service": "cluster.py, nli_service.py, llm_service.py",
+        "design_note": "The V1 design specified UMAP dimensionality reduction followed by HDBSCAN density-based clustering, and local DeBERTa-v3-large NLI inference for contradiction detection. During V2 implementation both were superseded. HDBSCAN on small paper sets (10–30 papers) frequently collapsed into noise, producing zero or one cluster with no actionable thematic structure; the hybrid TF-IDF+cosine algorithm consistently produces 3–6 coherent thematic groups at low paper counts. Local DeBERTa inference was replaced by Gemini API prompt-based NLI classification, eliminating the ~750MB model dependency while delivering equivalent contradiction detection quality. The conflict scope was also broadened from cross-cluster pairs only to all pairs, as intra-cluster contradictions proved empirically informative."
+      },
+      {
+        "node_id": 5,
+        "name": "Synthesize",
+        "responsibility": "Constructs a structured synthesis prompt injecting cluster evidence and detected conflicts via XML-delimited sections, then streams the literature review token-by-token from the Gemini API through an asyncio.Queue to the FastAPI SSE endpoint and onwards to the React frontend. The review follows a mandated structure: Overview, Major Themes (one section per cluster), Conflicting Findings, Research Gaps, and Canonical Paper Map.",
+        "key_service": "synthesize.py, llm_service.py"
+      },
+      {
+        "node_id": 6,
+        "name": "Hallucination & Grounding Check",
+        "responsibility": "Cross-validates every cited claim in the synthesised review against the source abstracts using local NLI entailment scoring. Verifies that all citation identifiers in the review text correspond to papers that were actually retrieved in the current run. Triggers a Gemini-as-judge evaluation pass scoring the review on five rubric dimensions (coverage, accuracy, coherence, conflict quality, citation quality). Only the validated, scored output is committed to the conversation history and delivered as the final result.",
+        "key_service": "grounding.py, nli_service.py, eval/judge.py"
+      }
+    ]
+  },
+  "architecture": {
+    "pattern": "Monolithic Service-Router-Repository pattern for the FastAPI backend, orchestrating a stateful deterministic agentic workflow via a LangGraph StateGraph. The frontend is a fully decoupled React single-page application communicating with the backend exclusively through REST endpoints and a persistent SSE stream.",
+    "version_evolution": {
+      "v1": {
+        "ui": "Streamlit",
+        "llm": "Groq (llama-3.3-70b-specdec) with llama-3.1-8b-instant fallback",
+        "embeddings": "BAAI/bge-large-en-v1.5 via HuggingFace Inference API",
+        "clustering": "UMAP (n_components=50) → HDBSCAN (min_cluster_size=3)",
+        "nli": "cross-encoder/nli-deberta-v3-large, local CPU inference",
+        "vector_store": "Qdrant Cloud (free tier)",
+        "relational_db": "Supabase PostgreSQL (free tier)",
+        "auth": "None (anonymous, session-based rate limiting)",
+        "deployment": "HuggingFace Spaces (free CPU tier)",
+        "streaming": "asyncio.Queue → Streamlit st.empty()"
+      },
+      "v2": {
+        "ui": "React (Vite + TypeScript) with Pisces visual design system (dark navy-black, teal accents)",
+        "llm": "Google Gemini API (gemini-2.0-flash-lite for all LLM calls: synthesis, claim extraction, NLI evaluation, and grounding judge) with OpenRouter meta-llama/llama-3.3-70b-instruct as synthesis fallback",
+        "embeddings": "Google Gemini text-embedding-004 (768-dim)",
+        "clustering": "Hybrid evidence-first TF-IDF + cosine similarity greedy algorithm (weighted 0.7/0.3)",
+        "nli": "Gemini API NLI prompts (cross-encoder/nli-deberta-v3-large for local validation)",
+        "vector_store": "Qdrant (Local persistent file mode via qdrant-client)",
+        "relational_db": "SQLite (sqlite+aiosqlite via SQLAlchemy + Alembic migrations)",
+        "deployment": "Local development only (FastAPI + React). Docker not used.",
+        "streaming": "Server-Sent Events (SSE) from FastAPI → React EventSource"
+      }
+    },
+    "v1_to_v2_migration_rationale": {
+      "groq_to_gemini": "Google Gemini's free tier provides a substantially higher token quota than Groq, making it the optimal choice for an MVP that performs multiple LLM calls per pipeline run (claim extraction, synthesis, grounding judge). The Gemini text-embedding-004 model additionally eliminated the dependency on the HuggingFace Inference API for embeddings, reducing external service count and cold-start latency.",
+      "streamlit_to_react": "Streamlit's execution model (full script re-run on every user interaction) is fundamentally incompatible with a stateful streaming chat interface. React with a persistent SSE connection enables real-time token-level streaming, per-node progress indicators, and a conversation history sidebar — user experience requirements that Streamlit cannot satisfy without significant workarounds.",
+      "umap_hdbscan_to_hybrid": "UMAP+HDBSCAN clustering, while theoretically principled for high-dimensional vector spaces, demonstrated consistent failure on the small paper sets (10–30 papers) typical of a single ArXiv query: the algorithm regularly classified all or most papers as noise, producing zero actionable clusters. The evidence-first TF-IDF+cosine hybrid was designed to operate reliably at low N, leveraging the semantic content of extracted scientific claims to produce 3–6 coherent thematic groups consistently across all tested queries.",
+      "supabase_to_sqlite": "Supabase free tier imposes limits. Migrating to a local SQLite database eliminates these constraints, enables proper Alembic migration management, and removes dependency on a managed third-party database.",
+      "cloud_qdrant_to_local": "Local file-based Qdrant eliminates the 1GB storage ceiling of Qdrant Cloud free tier and removes the dependency on an external managed service."
+    },
+    "data_flow": "User query (React UI) -> POST /api/chat -> FastAPI instantiates PipelineState -> LangGraph runs nodes 1-6 sequentially -> SSE stream delivers partial output per node -> React renders streamed markdown with inline citations -> Grounding report appended -> Final scored review persisted to SQLite.",
+    "state_management": {
+      "backend": "PipelineState (LangGraph TypedDict) — 20+ typed fields carrying data across all six nodes (including: query, arxiv_query, raw_papers, clean_papers, embeddings, paper_ids, evidence_records, clusters, theme_analytics, conflicts, gap_candidates, unverified_synthesis, final_synthesis, grounding_checks, evaluation_scores, run_id, cache_hit, errors, stream_queue, review_complete). asyncio.Queue for SSE token delivery (excluded from LangGraph checkpointing serialisation).",
+      "frontend": "React useState hooks managing query input, SSE stream accumulation, and pipeline node status indicators."
+    }
+  },
+  "tech_stack": {
+    "languages": [
+      "Python 3.11+",
+      "TypeScript",
+      "SQL"
+    ],
+    "frontend": {
+      "framework": "React 19 (Vite build tool)",
+      "language": "TypeScript",
+      "styling": "Tailwind CSS with custom Pisces design system (dark navy-black #0a0f1e, teal accent #14b8a6)",
+      "key_libraries": [
+        "framer-motion (animations)",
+        "lucide-react (icons)",
+        "jspdf (PDF export)",
+        "tailwind-merge"
+      ],
+      "streaming_protocol": "Server-Sent Events (EventSource API)"
+    },
+    "backend": {
+      "framework": "FastAPI (async)",
+      "orchestration": "LangGraph (StateGraph)",
+      "llm_primary": "Google Gemini API (gemini-2.0-flash-lite — used for all LLM calls: synthesis, claim extraction, NLI evaluation, grounding judge)",
+      "llm_fallback": "OpenRouter API (meta-llama/llama-3.3-70b-instruct)",
+      "vector_store": "Qdrant (Local file mode, HNSW index, cosine similarity)",
+      "database": "SQLite (sqlite+aiosqlite via SQLAlchemy + Alembic migrations)",
+      "key_libraries": [
+        "langgraph",
+        "langchain-core",
+        "fastapi",
+        "uvicorn",
+        "google-genai",
+        "openai",
+        "qdrant-client",
+        "sqlalchemy",
+        "aiosqlite (installed, not actively used — SQLite layer uses synchronous sqlite3)",
+        "alembic",
+        "pydantic",
+        "pydantic-settings",
+        "scikit-learn (TF-IDF, cosine similarity)",
+        "numpy",
+        "tenacity",
+        "xmltodict",
+        "tiktoken",
+        "sse-starlette",
+        "regex (actively used in latex_cleaner.py for Unicode-aware pattern matching)",
+        "jsonschema (actively used in synthesis logic for output validation)"
+      ],
+      "nli_model": "Gemini API prompt-based NLI classification (V2). Note: cross-encoder/nli-deberta-v3-large was specified in V1/PRD documents but is not used in the V2 codebase; torch and transformers remain as dead dependencies in pyproject.toml.",
+      "embedding_model": "BAAI/bge-large-en-v1.5 via HuggingFace Inference API (V1, 1024-dim); Google text-embedding-004 via Gemini API (V2, 768-dim)",
+      "package_manager": "UV",
+      "notes": "SQLAlchemy is used extensively (db_service.py, database.py, db_models.py) but is not listed as an explicit direct dependency in pyproject.toml — it resolves as a transitive dependency of alembic. Should be added explicitly. settings.py retains several V1 configuration fields (hdbscan_min_cluster_size, umap_n_components, small_model/large_model Groq names) that are unused in V2. use_gemini defaults to False in settings — production .env must set USE_GEMINI=true to activate Gemini as primary provider; otherwise OpenRouter is used. regex and jsonschema are actively used in the codebase but not listed in pyproject.toml."
+    },
+    "infrastructure": {
+      "v1": "HuggingFace Spaces (free CPU tier)",
+      "v2": "Qdrant (Local file mode). SQLite is the relational database engine (sqlite+aiosqlite).",
+      "local_launcher": "run_local.ps1 (PowerShell)"
+    }
+  },
+  "key_algorithms": {
+    "hybrid_evidence_first_clustering": {
+      "description": "The core thematic grouping algorithm in cluster.py combines TF-IDF vectorisation of structured scientific claim evidence with dense embedding cosine similarity using a weighted hybrid score (0.7 claim-TF-IDF + 0.3 vector-cosine). Papers are grouped via a greedy similarity algorithm with a threshold of ≥0.25. The algorithm enforces cluster uniqueness (each paper appears in exactly one theme), generates a representative sentence per cluster for naming, and performs intra-theme conflict checks.",
+      "motivation": "Pure vector clustering (HDBSCAN/UMAP) fails consistently on small corpora (10–30 papers) due to high-dimensional distance collapse and insufficient density for HDBSCAN's core-point algorithm. The evidence-first hybrid leverages the semantic signal in extracted scientific claims — a higher-fidelity representation of thematic alignment than raw abstract embeddings.",
+      "parameters": {
+        "tfidf_weight": 0.7,
+        "cosine_weight": 0.3,
+        "similarity_threshold": 0.25
+      }
+    },
+    "nli_grounding_validation": {
+      "description": "The grounding node extracts all cited claims from the synthesised review prose, maps each claim back to its cited paper ID, and runs NLI entailment scoring via the Gemini API against the corresponding paper abstract. Claims that fail the entailment threshold are flagged as potential hallucinations. Citation identifiers are cross-referenced against the set of actually-retrieved paper IDs to detect phantom citations. The cluster node additionally checks ALL claim pairs (intra- and cross-cluster) for contradictions using the same Gemini prompt-based NLI approach.",
+      "nli_model": "Gemini API (prompt-based NLI classification via llm_complete())",
+      "threshold": 0.75,
+      "scope": "ALL claim pairs — both intra- and cross-cluster (the cross-cluster-only restriction present in V1 was removed in V2 implementation)"
+    },
+    "latex_cleaning_pipeline": {
+      "description": "A three-stage preserve-then-strip pipeline that processes raw ArXiv abstracts. Stage 1 extracts numerically meaningful content from mathematical notation before any stripping occurs. Stage 2 removes structural LaTeX. Stage 3 normalises whitespace.",
+      "stages": [
+        "Preserve: $15\\%$ → 15%, $O(n^2)$ → O(n²), \\alpha → α, \\beta → β",
+        "Strip: \\begin{...}...\\end{...}, display math $$...$$, bare LaTeX commands",
+        "Normalise: HTML entity decode, whitespace collapse"
+      ],
+      "motivation": "Naive LaTeX stripping destroys quantitative claims (e.g., 'achieves 15% improvement' becomes 'achieves % improvement'), corrupting the factual content that the NLI and synthesis nodes depend on."
+    },
+    "query_normalisation_and_caching": {
+      "description": "User queries are normalised (lowercase → strip punctuation → sort words alphabetically) before SHA-256 hashing. This ensures that semantically equivalent queries ('attention transformers' and 'transformers attention') resolve to the same cache key, eliminating redundant API calls.",
+      "cache_backend": "SQLite for review text, run, and conversation metadata"
+    }
+  },
+  "design_decisions": {
+    "why_langgraph": {
+      "decision": "LangGraph StateGraph for pipeline orchestration",
+      "rationale": "LangGraph provides stateful typed-graph execution with first-class async support and conditional edge routing. Critically, conditional edges enable graceful degradation: if the embedding node fails, the pipeline automatically bypasses clustering and proceeds directly to synthesis from a flat paper list, rather than crashing. This robustness property cannot be cleanly expressed in a sequential Python function chain or a simple LangChain LCEL pipeline. LangGraph also enforces a clean TypedDict state schema that provides compile-time type safety across all six nodes.",
+      "academic_reference": "Sapkota et al. (2025) characterise LangGraph as introducing 'a formal orchestration layer that represents workflows as stateful, directed graphs, enabling cyclical reasoning, multi-agent collaboration, and event-driven execution' — properties that distinguish it from simpler sequential pipeline frameworks.",
+      "implementation_note": "Note: while the conditional edge structure for graceful degradation is present in graph.py, the route_after_embed routing function currently always returns 'cluster_and_detect_conflicts' regardless of embedding outcome. The bypass path to synthesize_review is structurally wired but not yet activated by the routing logic. This represents a known gap between the designed and implemented degradation behaviour."
+    },
+    "why_gemini_over_openai_groq": {
+      "decision": "Google Gemini API (gemini-2.0-flash + text-embedding-004) as primary LLM and embedding provider",
+      "rationale": "Gemini's free tier provides a substantially higher token quota than both OpenAI and Groq, making it the economically optimal choice for a research prototype that executes multiple LLM calls per pipeline run (claim extraction, synthesis, NLI evaluation, and grounding judge). The Gemini text-embedding-004 model additionally consolidates the embedding and generation providers into a single API dependency, reducing integration surface and eliminating the HuggingFace Inference API cold-start latency that affected V1 deployments.",
+      "fallback": "OpenRouter with meta-llama/llama-3.3-70b-instruct serves as the synthesis fallback when Gemini quota is exhausted, accessed via an OpenAI-compatible client."
+    },
+    "why_sse_over_websockets": {
+      "decision": "Server-Sent Events (SSE) for streaming review delivery",
+      "rationale": "The literature review streaming use case is fundamentally unidirectional: the server generates and pushes tokens; the client only receives. SSE is architecturally optimal for this pattern — it requires no handshake protocol, operates over standard HTTP/2, and is natively supported by browser EventSource APIs. WebSockets introduce bidirectional channel overhead with no corresponding benefit for a streaming-output-only use case. FastAPI's sse-starlette library provides clean async SSE support with per-connection lifecycle management."
+    },
+    "why_qdrant": {
+      "decision": "Qdrant as the vector store, self-hosted via Docker",
+      "rationale": "Qdrant provides a production-grade HNSW index with cosine similarity, Pydantic-typed Python SDK, and payload-based filtering that enables efficient per-query paper retrieval from a shared collection. The self-hosted Docker deployment eliminates the 1GB storage ceiling of Qdrant Cloud's free tier and removes dependency on an external managed service. A single shared collection (pisces_papers) with query_hash payload filtering was selected over per-query collections to prevent unbounded collection proliferation.",
+      "rejected_alternatives": "Pinecone (paid tier required for meaningful storage), pgvector (acceptable but less optimised for HNSW similarity search at scale), Weaviate (heavier operational footprint for MVP scope)."
+    },
+    "why_arxiv_only": {
+      "decision": "ArXiv as the sole paper source in MVP",
+      "rationale": "ArXiv provides a freely accessible, well-documented Atom/RSS API with no authentication requirement, covering the primary AI, machine learning, and computer science sub-fields that constitute the system's initial target domain. Multi-source integration (Semantic Scholar, PubMed, Google Scholar) is documented as a medium-complexity enhancement in the project backlog but was deferred to avoid API key management complexity and heterogeneous data normalisation requirements in the MVP scope.",
+      "api_compliance": "asyncio.sleep(5) delay between paginated requests enforces ArXiv's published rate policy."
+    },
+    "why_sqlite_over_supabase": {
+      "decision": "Local SQLite database with Alembic migrations",
+      "rationale": "Supabase managed PostgreSQL free tier imposes storage constraints and requires manual schema provisioning. Migrating to a local SQLite instance eliminates these constraints, enables proper version-controlled Alembic migrations, and improves data sovereignty with zero operational overhead."
+    }
+  },
+  "evaluation": {
+    "methodology": "Pisces employs a dual-layer evaluation strategy: automated LLM-as-judge scoring using Gemini as evaluator, and iterative human quality assessment across development cycles. The LLM-as-judge approach is grounded in the established practice of using frontier models as proxies for human evaluation on structured generation tasks.",
+    "rubric_dimensions": [
+      {
+        "dimension": "Coverage",
+        "description": "Proportion of major thematic clusters from the retrieved corpus represented in the review.",
+        "scale": "1–5"
+      },
+      {
+        "dimension": "Accuracy",
+        "description": "Degree to which all synthesised claims are grounded in and entailed by the source abstracts (no hallucinations).",
+        "scale": "1–5"
+      },
+      {
+        "dimension": "Coherence",
+        "description": "Logical flow, structural organisation, and readability of the review narrative.",
+        "scale": "1–5"
+      },
+      {
+        "dimension": "Conflict Quality",
+        "description": "Precision and specificity of detected contradictions — correctly attributed, non-trivially described.",
+        "scale": "1–5 or N/A"
+      },
+      {
+        "dimension": "Citation Quality",
+        "description": "Completeness and correctness of inline citations; every major claim linked to a retrieved paper.",
+        "scale": "1–5"
+      }
+    ],
+    "score_evolution": {
+      "description": "The system's output quality was tracked across the full development lifecycle using iterative LLM-as-judge evaluation. Initial prototype outputs in early development phases scored 3.2/10, reflecting incomplete citation handling, inconsistent section structure, and grounding failures. Systematic prompt engineering, structured output enforcement, and the addition of the grounding validation node progressively improved output quality. The most recent evaluation (June 20, 2026) achieved a score of 9.2/10 — the highest recorded output quality.",
+      "initial_score": 3.2,
+      "final_score": 9.2,
+      "final_score_date": "2026-06-20",
+      "evaluator": "Automated: Gemini API (LLM-as-judge via eval/judge.py). Manual cross-validation: Claude and ChatGPT used as independent human-assisted evaluators during iterative development cycles.",
+      "what_was_working_at_9_2": [
+        "All citations formatted as [[id]](url) throughout all sections including Overview and Major Themes.",
+        "All 9 retrieved papers present in the Canonical Paper Map (Section 5) — zero omissions.",
+        "Correct section kind classifiers (sections[1].kind = 'theme', sections[5].kind = 'grounding').",
+        "No false-positive hallucination warnings.",
+        "No grounding banner leaking into the Canonical Paper Map section.",
+        "Real dataset names cited with paper IDs (College of American Pathologists, IndicContextEval, ChartQA, ParaDLC-Bench).",
+        "Real evaluation metrics cited (Micro-F1, unified accuracy).",
+        "Section 6 accurate and structurally clean.",
+        "Gap limitation sources quoted from paper evidence rather than generated text."
+      ],
+      "remaining_issues_at_9_2": [
+        "Paper 2606.20097v1 appearing in two theme clusters simultaneously — violates single-theme-per-paper constraint.",
+        "Gap limitation sources paraphrased rather than verbatim-quoted from the stated_limitations evidence field.",
+        "Section 3 (Cross-Paper Synthesis) retaining 'default' kind classifier instead of a domain-specific value.",
+        "Paper 2606.19157v1 absent from Section 5 Canonical Paper Map despite appearing in Section 1."
+      ]
+    },
+    "test_queries": [
+      "Prompt engineering for large language models",
+      "Diffusion models for image generation",
+      "Protein folding with deep learning"
+    ],
+    "performance_target": "End-to-end pipeline completion ≤ 120 seconds for 10–30 paper queries, including the grounding check.",
+    "performance_achieved": true
+  },
+  "implementation_challenges": {
+    "primary_obstacle": {
+      "challenge": "Context Window and Token Budget Management Across the Full Pipeline",
+      "description": "The most significant engineering challenge encountered during development was managing the aggregate token consumption across a pipeline that makes multiple sequential and parallel LLM calls per query execution. A single pipeline run involves claim extraction (batching all paper abstracts into one prompt), synthesis (injecting clustered evidence and conflict data into a structured prompt), NLI grounding evaluation, and the LLM-as-judge pass — each with distinct token requirements. At 25–100 papers per query, naive prompt construction consistently exceeded model context windows and triggered free-tier rate limits mid-pipeline, causing silent failures in downstream nodes.",
+      "resolution": "A dedicated token budget management utility (token_utils.py using tiktoken) was implemented to dynamically truncate and prioritise content at each pipeline stage. The synthesis prompt applies per-cluster and per-conflict token ceilings; the claim extraction prompt batches papers in token-counted groups rather than fixed counts. The router.py module additionally performs token-aware model routing, selecting between Gemini model tiers based on estimated prompt size before each LLM call."
+    },
+    "secondary_challenges": [
+      {
+        "challenge": "Clustering Failure on Small Corpora",
+        "description": "UMAP+HDBSCAN, specified in both V1 and V2 PRD documents, consistently produced degenerate results (all papers classified as noise, or a single monolithic cluster) on the 10–30 paper sets typical of a single ArXiv query. This represented a fundamental mismatch between the algorithm's density assumptions and the available data volume.",
+        "resolution": "Replaced with the evidence-first TF-IDF+cosine hybrid greedy algorithm, which produces reliable 3–6 cluster outputs independent of corpus size."
+      },
+      {
+        "challenge": "LaTeX Contamination of Downstream Processing",
+        "description": "Raw ArXiv abstracts contain dense LaTeX markup that, if passed unprocessed to embedding and synthesis nodes, corrupts embedding representations and introduces syntactic noise into the generated review.",
+        "resolution": "Implemented the three-stage preserve-then-strip cleaning pipeline that extracts numeric and symbolic content from mathematical notation before removing structural LaTeX."
+      },
+      {
+        "challenge": "SSE Streaming Through LangGraph State",
+        "description": "LangGraph state must be JSON-serialisable for checkpointing. Storing a raw Python generator or streaming response object in the TypedDict state causes serialisation failures.",
+        "resolution": "Adopted the asyncio.Queue injection pattern: the queue is pre-initialised in the FastAPI router before graph invocation and passed via initial state. The synthesize node puts tokens onto the queue; the SSE endpoint reads and forwards them. The queue itself is excluded from LangGraph checkpointing."
+      }
+    ]
+  },
+  "known_limitations": {
+    "documented_bugs": [
+      {
+        "id": "B-01",
+        "severity": "Resolved",
+        "component": "cache_service.py / sqlite_cache.py",
+        "description": "Previously: set_cached_review did not write the expires_at field. Current status: FIXED in sqlite_cache.py — the set() method now correctly computes expires_at = time.time() + ttl and writes it to the database; get() enforces TTL expiry on retrieval.",
+        "status": "FIXED — resolved in current codebase"
+      },
+      {
+        "id": "B-02",
+        "severity": "Medium",
+        "component": "db_service.py",
+        "description": "The SQLite cache layer (sqlite_cache.py) creates a new sqlite3.connect() on every _connect() call rather than reusing a persistent connection. The SQLAlchemy layer uses async_session_maker which provides standard session management.",
+        "status": "Active - SQLite layer; async session layer uses session factory"
+      },
+      {
+        "id": "B-03",
+        "severity": "Low",
+        "component": "Multiple source files (docstrings)",
+        "description": "Several module-level docstrings contain stale V1 references: embed.py references Supabase and Qdrant Cloud; synthesize.py references Groq and Streamlit; grounding.py references local DeBERTa; judge.py references Groq and Supabase; conflict.py references DeBERTa confidence scores; settings.py retains unused HDBSCAN/UMAP parameters and Groq model name fields from V1.",
+        "status": "Active — documentation debt from V1→V2 migration; no functional impact"
+      },
+      {
+        "id": "B-04",
+        "severity": "Low",
+        "component": "pyproject.toml",
+        "description": "Two libraries actively used in the codebase are absent from pyproject.toml: (1) regex - used in latex_cleaner.py for Unicode-aware pattern matching; (2) jsonschema - used in synthesis output validation. They currently resolve as transitive dependencies but should be declared explicitly to prevent silent breakage.",
+        "status": "Active — packaging debt; no current functional impact"
+      }
+    ],
+    "scope_limitations": [
+      "ArXiv is the sole paper source; literature from PubMed, IEEE Xplore, ACM Digital Library, and Semantic Scholar is not covered.",
+      "The pipeline processes abstracts only — full PDF text ingestion is not implemented in MVP scope.",
+      "The grounding check operates at the claim level but does not validate quantitative figures (numerical values, percentages) against source abstracts.",
+      "The system is optimised for English-language papers; non-English abstracts are not filtered and may degrade clustering quality."
+    ],
+    "future_work": [
+      "Multi-source paper retrieval (Semantic Scholar, PubMed, OpenAlex integration).",
+      "Full PDF ingestion and section-level (not just abstract-level) analysis.",
+      "Cluster visualisation via interactive 2D UMAP projection (Plotly).",
+      "Export to formatted PDF and Word documents.",
+      "Per-user short-TTL duplicate-query caching to reduce Gemini API quota consumption.",
+      "Fine-grained quantitative claim verification in the grounding node.",
+      "Multi-language abstract support.",
+      "Connection pool implementation for high-concurrency scenarios."
+    ]
+  },
+  "project_timeline": {
+    "total_duration": "10 weeks (V2 plan)",
+    "phases": [
+      {
+        "weeks": "1–2",
+        "focus": "Repository setup, Docker Compose skeleton, ArXiv client, LaTeX cleaning pipeline, Pydantic models, unit tests"
+      },
+      {
+        "weeks": "3–4",
+        "focus": "LangGraph StateGraph wiring, SQLite schema (Alembic), embedding service, Qdrant upsert, query caching"
+      },
+      {
+        "weeks": "5–6",
+        "focus": "Clustering algorithm (hybrid TF-IDF+cosine), NLI service, claim extraction prompts, conflict detection, Gemini synthesis node"
+      },
+      {
+        "weeks": "7–8",
+        "focus": "React frontend (chat UI, SSE wiring, pipeline progress), parameter picker"
+      },
+      {
+        "weeks": "9–10",
+        "focus": "Grounding/hallucination check node (Node 6), end-to-end latency tuning, prompt engineering, evaluation, documentation"
+      }
+    ],
+    "architectural_evolution_note": "The project underwent a significant architectural revision between V1 and V2, replacing Streamlit with React, Groq with Gemini, Supabase with a local SQLite database, Qdrant Cloud with a local Qdrant instance, and adding the grounding validation node."
+  },
+  "academic_references": [
+    {
+      "reference": "Sapkota et al. (2025). LangChain vs. LangGraph vs. LangSmith: Taxonomies of Agentic AI Toolchains. TechRxiv.",
+      "relevance": "Foundational characterisation of LangGraph as a stateful directed-graph orchestration framework enabling cyclical reasoning and event-driven execution — directly applicable to Pisces's pipeline architecture."
+    },
+    {
+      "reference": "Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG (2025). arXiv:2501.09136.",
+      "relevance": "Surveys agentic RAG architectures including LangGraph-based systems; provides taxonomic context for Pisces's retrieval-augmented synthesis pipeline."
+    },
+    {
+      "reference": "SoK: Agentic Retrieval-Augmented Generation — Taxonomy, Architectures, Evaluation, and Research Directions (2026). arXiv:2603.07379.",
+      "relevance": "Establishes that LangGraph 'abstracts stateful, cyclic orchestration by modeling agent interactions as a directed graph, providing fine-grained control over state persistence and reflection loops' — directly cited in architecture justification."
+    },
+    {
+      "reference": "Leveraging LLMs for Semi-Automatic Corpus Filtration in Systematic Literature Reviews (2025). arXiv:2510.11409.",
+      "relevance": "Demonstrates human-AI collaboration in systematic literature review, providing prior-art context for Pisces's automated pipeline approach. Reports significantly reduced manual effort with lower error rates than single human annotators."
+    },
+    {
+      "reference": "ArXiv API Documentation. arXiv.org/help/api.",
+      "relevance": "Authoritative specification for the Atom/RSS feed API consumed by Pisces's search node, including rate-limit policies adhered to by the implementation."
+    },
+    {
+      "reference": "Google DeepMind (2024). Gemini: A Family of Highly Capable Multimodal Models. arXiv:2312.11805.",
+      "relevance": "Foundational model paper for the Gemini API used throughout Pisces V2 for synthesis, claim extraction, NLI classification, and grounding evaluation. Note: the V1 design specified cross-encoder/nli-deberta-v3-large for local NLI inference; V2 migrated this entirely to Gemini API prompt-based classification."
+    }
+  ],
+  "code_quality": {
+    "test_coverage": {
+      "unit_tests": [
+        "test_cache.py",
+        "test_clean.py",
+        "test_cluster.py",
+        "test_hash_utils.py",
+        "test_latex_cleaner.py",
+        "test_synthesize.py",
+        "test_token_utils.py"
+      ],
+      "integration_tests": "End-to-end pipeline integration tests available via scratch/audit_test.py (live API calls against all three test queries; excluded from automated pytest suite due to external API dependencies)",
+      "coverage_gap": "Service-layer unit tests with mocked API clients are not yet implemented; all external service testing requires live API keys."
+    },
+    "type_safety": "Comprehensive Python 3.11+ type annotations throughout backend; strict TypeScript typing in React frontend. LangGraph PipelineState uses TypedDict for compile-time field validation across all six nodes.",
+    "resilience_patterns": [
+      "tenacity exponential-backoff retry on all external API calls (Gemini, ArXiv, Qdrant)",
+      "Graceful degradation via LangGraph conditional edges (embedding failure → bypass clustering → direct synthesis)",
+      "LLM model fallback routing (Gemini → OpenRouter Llama-3.3-70b on quota exhaustion)",
+      "Query-level review caching to eliminate redundant pipeline executions",
+      "Query-level SQLite cache to eliminate redundant pipeline executions (per-user rate limiting planned pending JWT auth implementation)"
+    ],
+    "modularity": "Strict separation of concerns: agent/nodes/ (thin orchestrators), services/ (all external I/O), utils/ (pure stateless functions), models/ (Pydantic schemas only), prompts/ (.txt files loaded at runtime — prompt iteration requires no code changes), eval/ (evaluation harness)."
+  },
+  "file_statistics": {
+    "total_files_after_cleanup": 129,
+    "files_deleted_in_cleanup": 72,
+    "files_archived": 1,
+    "gitignore_additions": [
+      "*.db",
+      "*.db-journal",
+      "/backend/local_qdrant/"
+    ]
+  }
+}

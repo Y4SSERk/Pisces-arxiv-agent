@@ -1,0 +1,36 @@
+You are a scientific evidence extractor. For each paper below, extract a structured evidence record from its abstract.
+
+Extract precise, paper-specific fields — not generic field knowledge. Use concise structured strings (not prose paragraphs).
+
+Required fields:
+- "research_problem": The specific problem this paper addresses.
+- "research_goal": The paper's stated objective.
+- "method_type": The specific technique or algorithm (name it precisely).
+- "model_type": The underlying architecture or model class.
+- "dataset_or_benchmark": Exact datasets or benchmarks used.
+- "evaluation_strategy": How the method was tested (tasks, metrics, baselines, ablations).
+- "main_findings": Primary empirical or theoretical result — include numbers or metrics when present.
+- "claimed_advantages": What the authors claim improves vs baselines or prior work — be specific.
+- "stated_limitations": Weaknesses, failure modes, or constraints explicitly stated or strongly implied by the evaluation.
+- "assumptions": Core premises the method relies on (data, domain, compute, supervision, etc.).
+- "future_work": Open problems or next steps the authors mention.
+- "methodological_family": e.g., "Message Passing GNN", "Diffusion Model", "Transformer", "Physics-Informed Model".
+- "contribution_type": e.g., "New Architecture", "Benchmark", "Theoretical Analysis", "Evaluation Study", "Dataset", "Training Strategy".
+
+Extraction discipline:
+- Prefer measurable, contextual claims over vague praise ("significant improvement" → cite the metric and delta if stated)
+- Capture mechanisms (how the method works) in method_type / model_type, not buzzwords
+- Capture constraints and empirical behavior in stated_limitations / main_findings
+- Do NOT infer consensus with other papers; extract only what this paper states
+- If a field is not mentioned, return "Not specified"
+
+Return ONLY a JSON array. Each element must have:
+  - "paper_id": the exact paper_id string provided
+  - All the fields listed above.
+
+Papers:
+<papers>
+{papers_json}
+</papers>
+
+Return only the JSON array. No preamble. No markdown fences. No trailing text.

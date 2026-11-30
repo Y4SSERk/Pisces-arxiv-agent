@@ -1,0 +1,54 @@
+[
+  {
+    "raw": {
+      "paper_id": "2401.12345",
+      "title": "Efficient $O(n)$ Attention for Long-Range \\textbf{Dependencies}",
+      "abstract": "We propose a novel attention mechanism that achieves $15\\%$ improvement over standard transformers. Our method operates in $O(n)$ time complexity, compared to the quadratic $O(n^2)$ scaling of vanilla self-attention. The \\alpha parameter controls the trade-off between efficiency and performance. Experiments on multiple benchmarks including GLUE and SuperGLUE demonstrate consistent improvements. The approach leverages sparse attention patterns combined with local windowed attention. We validate our claims through extensive ablation studies across six datasets covering both natural language understanding and generation tasks. Results show that the proposed method maintains accuracy while significantly reducing computational cost.",
+      "authors": ["John Andrew Smith", "Jane B. Doe", "Robert Johnson", "Alice Williams", "Bob Brown", "Charlie Davis"],
+      "published": "2024-01-15T12:00:00Z",
+      "categories": ["cs.LG", "cs.CL"],
+      "url": "http://arxiv.org/abs/2401.12345"
+    },
+    "expected_clean": {
+      "paper_id": "2401.12345",
+      "title_must_contain": ["Efficient", "Attention", "Dependencies"],
+      "title_must_not_contain": ["$", "\\textbf", "O(n)"],
+      "abstract_must_contain": ["15%", "improvement"],
+      "abstract_must_not_contain": ["$", "\\alpha", "\\textbf"],
+      "authors_count_max": 5,
+      "published": "2024-01-15"
+    }
+  },
+  {
+    "raw": {
+      "paper_id": "2402.67890",
+      "title": "A Short Note",
+      "abstract": "This is a very short abstract with fewer than fifty words total so it should be filtered out during the cleaning process.",
+      "authors": ["Test Author"],
+      "published": "2024-02-20T08:30:00Z",
+      "categories": ["cs.AI"],
+      "url": "http://arxiv.org/abs/2402.67890"
+    },
+    "expected_result": "filtered_out",
+    "reason": "Abstract under 50 words"
+  },
+  {
+    "raw": {
+      "paper_id": "2403.11111",
+      "title": "Graph Neural Networks for Semi-Supervised Learning: A Comprehensive Study with \\beta Regularization",
+      "abstract": "Graph neural networks have emerged as a powerful framework for semi-supervised node classification. We present a comprehensive empirical study evaluating twelve GNN architectures across eight benchmark datasets. Our analysis reveals that the choice of message passing scheme significantly impacts performance, with attention-based aggregation outperforming mean pooling by $8.3\\%$ on heterophilic graphs. We introduce a \\beta-regularized training procedure that improves stability during early training phases. The study covers both transductive and inductive settings, providing insights into when spectral methods outperform spatial methods. We find that deeper networks (more than 4 layers) consistently suffer from over-smoothing, confirming prior theoretical predictions. Our recommended configuration achieves state-of-the-art results on three of eight benchmarks while maintaining computational efficiency.",
+      "authors": ["Maria Garcia", "Chen Wei"],
+      "published": "2024-03-10",
+      "categories": ["cs.LG", "stat.ML"],
+      "url": "http://arxiv.org/abs/2403.11111"
+    },
+    "expected_clean": {
+      "paper_id": "2403.11111",
+      "title_must_contain": ["Graph", "Neural", "Networks", "β"],
+      "abstract_must_contain": ["8.3%", "β"],
+      "abstract_must_not_contain": ["$", "\\beta"],
+      "authors_count_max": 5,
+      "published": "2024-03-10"
+    }
+  }
+]

@@ -1,0 +1,38 @@
+[
+  {
+    "query": "BERT vs GPT language model pretraining",
+    "description": "Comparison of masked vs autoregressive pretraining strategies",
+    "expected_cluster_count_min": 2,
+    "expected_conflict_present": true,
+    "min_eval_scores": {
+      "coverage": 3,
+      "accuracy": 3,
+      "coherence": 3,
+      "citation_quality": 3
+    }
+  },
+  {
+    "query": "attention mechanism transformer efficiency",
+    "description": "Efficient attention variants and their tradeoffs",
+    "expected_cluster_count_min": 2,
+    "expected_conflict_present": false,
+    "min_eval_scores": {
+      "coverage": 3,
+      "accuracy": 3,
+      "coherence": 3,
+      "citation_quality": 3
+    }
+  },
+  {
+    "query": "graph neural network node classification",
+    "description": "GNN architectures for semi-supervised node classification",
+    "expected_cluster_count_min": 2,
+    "expected_conflict_present": false,
+    "min_eval_scores": {
+      "coverage": 3,
+      "accuracy": 3,
+      "coherence": 3,
+      "citation_quality": 3
+    }
+  }
+]

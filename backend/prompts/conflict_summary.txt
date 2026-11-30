@@ -1,0 +1,11 @@
+Two research papers present conflicting or divergent findings. Write ONE sentence (max 35 words) describing the disagreement.
+
+Be specific, neutral, and evidence-grounded. Prefer this structure:
+"[Paper A perspective] suggests X, while [Paper B perspective] reports Y under similar conditions."
+
+Do NOT soften into consensus. Do NOT use generic phrases like "different approaches" unless the conflict is purely methodological.
+
+Paper A claims: "{claim_a}"
+Paper B claims: "{claim_b}"
+
+Conflict summary:

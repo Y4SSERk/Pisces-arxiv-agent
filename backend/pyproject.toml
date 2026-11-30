@@ -1,0 +1,58 @@
+[project]
+name = "pisces"
+version = "0.1.0"
+description = "Pisces — ArXiv Research Agent. Type a research topic, get a full literature review in minutes."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    # --- Agent & Orchestration ---
+    "langgraph>=0.2.0,<1.0",
+    "langchain-core>=0.3.0,<1.0",
+    # --- HTTP & Parsing ---
+    "httpx>=0.27.0,<1.0",
+    "xmltodict>=0.13.0,<1.0",
+    # --- Data Validation & Config ---
+    "pydantic>=2.7.0,<3.0",
+    "pydantic-settings>=2.3.0,<3.0",
+    # --- Storage ---
+    "qdrant-client>=1.9.0,<2.0",
+    # --- ML & Clustering ---
+    "numpy>=1.26.0,<2.0",           
+    "scikit-learn>=1.4.0",
+    "jsonschema>=4.22.0",           # Schema validation for gap_result
+    # --- Text Processing ---
+    "regex>=2024.4.0",
+    "tiktoken>=0.7.0",
+    # --- Resilience ---
+    "tenacity>=8.3.0,<9.0",
+    "fastapi>=0.137.2",
+    "uvicorn>=0.49.0",
+    "alembic>=1.18.4",
+    "google-genai>=2.8.0",
+    "aiosqlite>=0.22.1",
+    "openai>=2.43.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2.0,<9.0",
+    "pytest-asyncio>=0.23.0,<1.0",
+    "ruff>=0.4.0",
+]
+
+[tool.uv]
+managed = true
+package = false # Prevents setuptools from trying to build the project as a library
+
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100

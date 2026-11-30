@@ -205,3 +205,11 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# SQLite databases and cache databases
+*.db
+*.db-journal
+
+# Qdrant local database storage
+/backend/local_qdrant/
+
